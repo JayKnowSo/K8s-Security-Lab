@@ -4,7 +4,7 @@
 
 Runtime security for Kubernetes — syscall-level threat detection, hardened admission controls, continuous vulnerability scanning, and a supply-chain-hardened CI pipeline.
 
-Two of the custom Falco rules in this lab were contributed upstream to the Falco OSS project:
+Two of the custom Falco rules in this lab were submitted upstream to the Falco OSS project (see each PR for its current review status):
 - **[PR #363](https://github.com/falcosecurity/rules/pull/363)** — Container shell spawn detection (MITRE T1059)
 - **[PR #367](https://github.com/falcosecurity/rules/pull/367)** — Impair Defenses detection: iptables flush + security daemon stop (MITRE T1562.001)
 
@@ -52,7 +52,8 @@ Falco firing on a real shell spawn inside a container (MITRE T1059):
 | Vulnerability | Trivy Operator | Continuous CVE scanning on running workloads |
 | CI — Schema | kubeconform | Manifest validation against upstream Kubernetes API schemas |
 | CI — Misconfig | Trivy | CRITICAL/HIGH misconfiguration gate on every push |
-| CI — Supply Chain | SHA pinning | All actions and binaries pinned to immutable SHAs — direct response to [March 2026 trivy-action compromise](https://attack.mitre.org/techniques/T1195/001/) |
+| CI — Gate test | Trivy | Negative test: a deliberately insecure pod must be blocked, or CI fails |
+| CI — Supply Chain | SHA pinning | All actions and binaries pinned to immutable SHAs — direct response to the March 2026 trivy-action compromise ([MITRE T1195.001](https://attack.mitre.org/techniques/T1195/001/)) |
 
 ---
 
@@ -80,11 +81,14 @@ kind-security-lab
 │       └── container-escape.yaml   # Standalone T1059 rule
 ├── trivy/
 │   └── trivy-operator.yaml         # Trivy Operator — trivy-system namespace, least-privilege ClusterRole
+├── tests/
+│   └── insecure/
+│       └── insecure-pod.yaml       # Negative fixture — CI proves Trivy blocks it (never apply)
 ├── docs/
 │   └── adr/                        # 6 Architecture Decision Records
 └── .github/
     └── workflows/
-        └── ci.yaml                 # kubeconform + Trivy misconfig gate, SHA-pinned
+        └── ci.yaml                 # kubeconform, Trivy misconfig gate + negative test, SBOM — SHA-pinned
 ```
 
 ---

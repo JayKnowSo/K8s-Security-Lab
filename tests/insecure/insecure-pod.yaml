@@ -1,0 +1,21 @@
+# NEGATIVE TEST FIXTURE: never apply this to a cluster.
+# This pod breaks the controls that compliant-pod.yaml follows on purpose:
+# privileged, root, privilege escalation allowed, writable root filesystem,
+# host PID/network namespaces, and an unpinned image tag.
+# CI proves the Trivy gate blocks it (MITRE T1611: Escape to Host).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: insecure-pod
+  namespace: default
+spec:
+  hostPID: true
+  hostNetwork: true
+  containers:
+    - name: app
+      image: nginx:latest
+      securityContext:
+        privileged: true
+        runAsUser: 0
+        allowPrivilegeEscalation: true
+        readOnlyRootFilesystem: false

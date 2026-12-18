@@ -1,6 +1,7 @@
 # CI PIPELINE - K8s Security Lab
 # Stage 1: Validate Kubernetes manifests against upstream schemas (offline)
 # Stage 2: Trivy misconfiguration scan on all YAML manifests
+# Stage 3: Negative test: prove the Trivy gate blocks a deliberately insecure pod
 #
 # SECURITY: All actions and binaries pinned to immutable versions
 # Prevents supply chain attacks — trivy-action was compromised March 19 2026
@@ -51,7 +52,32 @@ jobs:
           format: table
           exit-code: 1
           severity: CRITICAL,HIGH
-          skip-dirs: .github
+          skip-dirs: .github,tests
+
+  trivy-negative-test:
+    name: Prove Trivy Blocks Insecure Pod
+    runs-on: ubuntu-latest
+    needs: validate-manifests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Scan the insecure fixture (expected to fail)
+        id: insecure
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: config
+          scan-ref: tests/insecure
+          format: table
+          exit-code: 1
+          severity: CRITICAL,HIGH
+      - name: Assert the gate blocked it
+        run: |
+          if [ "${{ steps.insecure.outcome }}" != "failure" ]; then
+            echo "::error::Trivy did not flag tests/insecure/insecure-pod.yaml: the misconfiguration gate is not working"
+            exit 1
+          fi
+          echo "Gate works: Trivy blocked the insecure pod as expected"
 
   generate-sbom:
     name: Generate SBOM
